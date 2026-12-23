@@ -43,7 +43,7 @@ Built for the **Fundamentals of Programming** group project.
 9. **Audit log** of who changed what, and **database backup & restore**.
 10. **At-risk student detection** based on GPA, attendance and failing courses.
 
-Also: clean layers (controller / service / repository / model / dto), validation with clear JSON error messages, sample data on first start, 64 automated tests, Dockerfile, docker-compose and a GitHub Actions workflow.
+Also: clean layers (controller / service / repository / model / dto), validation with clear JSON error messages, sample data on first start, 66 automated tests, Dockerfile, docker-compose and a GitHub Actions workflow.
 
 ---
 
@@ -135,8 +135,8 @@ Created automatically on the first start (only when the `users` table is empty):
 
 | Role | Username | Password | Can do |
 |---|---|---|---|
-| Admin | `admin` | `admin123` | Everything (grades, attendance and assignments through the API, the rest on the web page) |
-| Teacher | `teacher1` / `teacher2` | `teacher123` | Students (read), grades, attendance, exams, assignments, dashboard, CSV |
+| Admin | `admin` | `admin123` | Everything, in every course (grades, attendance and assignments through the API, the rest on the web page) |
+| Teacher | `teacher1` / `teacher2` | `teacher123` | Grades, attendance, exams and assignments of the courses they teach; students (read), dashboard, CSV |
 | Student | `student1` | `student123` | Own record, GPA, attendance, fees, report card, upload assignments |
 | Parent | `parent1` | `parent123` | Their children (student1 and Kwame Johnson): grades, attendance, fees, report card |
 
@@ -153,14 +153,14 @@ http://localhost:8080 - the tabs depend on who signs in:
 
 | Role | Tabs |
 |---|---|
-| Admin | Dashboard, Students, Teachers, Courses (**Students** button = who takes the course), Classes, Accounts, Fees (and payments) |
-| Teacher | Dashboard, Grades, Attendance, Assignments (with submissions and marks), for the courses they teach |
+| Admin | Dashboard, Students, Teachers, Courses (**Students** button = who takes the course), Classes, Timetable, Exams, Accounts, Fees (and payments) |
+| Teacher | Dashboard, Grades, Attendance, Assignments (with submissions and marks), Exams, for the courses they teach |
 | Student | My record (grades, attendance, fees, payments, report card), Assignments (hand in a file) |
 | Parent | My children: the same record page, view only |
 
 **Adding a new student from start to finish** (as admin): **Accounts** -> add the parent (optional) -> **Students** -> **Add student**, choose the class and parent, and fill in a username and password -> **Courses** -> **Students** -> add them to their courses. Never type accounts straight into MySQL: passwords must be stored hashed, and the app does that for you.
 
-Timetable and exams can be changed through Swagger or Postman.
+**Timetable and exams** (as admin): **Timetable** -> **Add lesson** or **Edit**. When you choose a course, its class is filled in and its own teacher is used. If the class, teacher or room is already busy, the form says what it clashes with and nothing is saved. Teachers add and edit exams on their own **Exams** tab.
 
 ### 5.2 Swagger UI (in the browser, no install)
 1. Open http://localhost:8080/swagger-ui.html
@@ -195,7 +195,7 @@ curl -H "Authorization: Bearer $TOKEN" "http://localhost:8080/api/students?q=jo&
   "fieldErrors": { "firstName": "First name is required", "email": "Email must be a valid email address" }
 }
 ```
-Status codes: 400 invalid input, 401 not logged in / bad password, 403 not allowed for your role, 404 not found, 409 duplicate or timetable clash.
+Status codes: 400 invalid input, 401 not logged in / bad password, 403 not allowed for your role (or a teacher changing a course they do not teach), 404 not found, 409 duplicate or timetable clash.
 
 ---
 
@@ -216,7 +216,7 @@ The tests use the in-memory H2 database, so MySQL does not need to be running.
 | `RiskServiceTest` | LOW / MEDIUM / HIGH rules |
 | `StudentServiceTest`, `UserServiceTest` | Duplicates, login accounts, BCrypt hashing, edit, delete |
 | `BackupServiceTest` | SQL escaping and statement splitting |
-| `ApplicationIntegrationTest` | Whole app: login, paging, permissions, validation, clash 409, PDF/CSV, audit log, backup + restore |
+| `ApplicationIntegrationTest` | Whole app: login, paging, permissions, teachers limited to their own courses, validation, clash 409, PDF/CSV, audit log, backup + restore |
 
 ---
 
@@ -276,7 +276,7 @@ src/main/resources
 ├── application.properties       <- MySQL settings (main)
 ├── application-h2.properties    <- in-memory database profile
 └── static/                      <- web page: index.html, app.js (sign in, tabs), style.css, Chart.js
-    └── js/                      <- ui.js (shared helpers), dashboard.js, admin.js, teacher.js, family.js
+    └── js/                      <- ui.js (shared helpers), dashboard.js, admin.js, teacher.js, schedule.js (timetable, exams), family.js
 src/test/java/...                <- unit + integration tests
 postman/                         <- Postman collection
 Dockerfile, docker-compose.yml, .github/workflows/ci.yml
@@ -304,6 +304,8 @@ Dockerfile, docker-compose.yml, .github/workflows/ci.yml
 **At risk:** one factor each for GPA < 2.0, attendance < 75%, failing any course (score < 60). 1 factor = MEDIUM, 2+ factors (or GPA < 1.0, or attendance < 50%) = HIGH.
 
 **Timetable clash:** same day, overlapping times (touching ends are fine) and the same class, teacher or room -> 409 Conflict with a description.
+
+**Own courses only:** a teacher can enroll students, enter grades, mark attendance, and change exams, assignments and marks only in courses where they are the course teacher. Other courses answer 403 Forbidden, also through Swagger and Postman (`AccessGuard.requireOwnCourse`). An admin can change every course.
 
 All thresholds are in `application.properties` under `app.*`.
 
@@ -334,15 +336,15 @@ Full interactive list: http://localhost:8080/swagger-ui.html. Main endpoints:
 | Classes | `GET /api/classes?q=&gradeLevel=&academicYear=`, `GET /{id}`, `GET /{id}/timetable` | any |
 | | `GET /{id}/students`, `GET /{id}/ranking` | ADMIN, TEACHER |
 | | `POST`, `PUT /{id}`, `DELETE /{id}` | ADMIN |
-| Enrollment & grades | `POST /api/enrollments`, `DELETE /{id}`, `PUT /{id}/grade` | ADMIN, TEACHER |
-| Attendance | `POST /api/attendance`, `POST /bulk`, `GET ?courseId=&date=`, `GET /alerts` | ADMIN, TEACHER |
+| Enrollment & grades | `POST /api/enrollments`, `DELETE /{id}`, `PUT /{id}/grade` | ADMIN, TEACHER (own courses) |
+| Attendance | `POST /api/attendance`, `POST /bulk`, `GET ?courseId=&date=`, `GET /alerts` | ADMIN, TEACHER (marking: own courses) |
 | Timetable | `GET /api/timetable?classId=&teacherId=` | any |
 | | `POST`, `PUT /{id}`, `DELETE /{id}` | ADMIN |
 | Exams | `GET /api/exams?courseId=`, `GET /{id}` | any |
-| | `POST`, `PUT /{id}`, `DELETE /{id}` | ADMIN, TEACHER |
+| | `POST`, `PUT /{id}`, `DELETE /{id}` | ADMIN, TEACHER (own courses) |
 | Assignments | `GET /api/assignments?courseId=`, `GET /{id}` | any |
-| | `POST`, `PUT /{id}`, `DELETE /{id}`, `GET /{id}/submissions`, `PUT /submissions/{id}/grade` | ADMIN, TEACHER |
-| | `POST /{id}/submissions` (multipart `file`, `studentId` for staff) | ADMIN, TEACHER, STUDENT |
+| | `POST`, `PUT /{id}`, `DELETE /{id}`, `GET /{id}/submissions`, `PUT /submissions/{id}/grade` | ADMIN, TEACHER (changes: own courses) |
+| | `POST /{id}/submissions` (multipart `file`, `studentId` for staff) | ADMIN, TEACHER (own courses), STUDENT |
 | | `GET /submissions/{id}/file` | staff, own student, own parent |
 | Fees | `GET /api/fees?studentId=&status=`, `GET /summary`, `GET /{id}`, `POST`, `PUT /{id}`, `DELETE /{id}`, `POST /{id}/payments`, `GET /{id}/payments` | ADMIN |
 | Dashboard | `GET /api/dashboard/summary`, `/grade-distribution`, `/attendance-trend?days=30`, `/gpa-by-class`, `/at-risk` | ADMIN, TEACHER |
@@ -367,6 +369,6 @@ Paging parameters on list endpoints: `page` (from 0), `size` (max 100), `sort=fi
 | Red imports / "cannot find symbol getFirstName" | Maven not loaded or Lombok off: Maven tool window -> **Reload All Maven Projects**; Settings -> Build -> Compiler -> Annotation Processors -> **Enable**. |
 | `invalid target release: 17` | Project SDK is older than 17: step 3.2.4. |
 | 401 on every request | Log in again (tokens last 24 h) and send `Authorization: Bearer <token>`. |
-| 403 Forbidden | That role is not allowed (see API reference). Log in as `admin`. |
+| 403 Forbidden | That role is not allowed (see API reference), or a teacher tried to change a course they do not teach. Log in as `admin`. |
 | Sample data missing | It is only inserted when the `users` table is empty and `app.seed.enabled=true`. |
 | Emails not arriving | See 7.1; check the console for `Could not send email`. |

@@ -9,6 +9,7 @@ import com.university.sms.repository.AttendanceRepository;
 import com.university.sms.repository.CourseRepository;
 import com.university.sms.repository.EnrollmentRepository;
 import com.university.sms.repository.StudentRepository;
+import com.university.sms.security.AccessGuard;
 import com.university.sms.security.SecurityUtils;
 import com.university.sms.util.GradeCalculator;
 import org.springframework.stereotype.Service;
@@ -50,12 +51,14 @@ public class AttendanceService {
                 .orElseThrow(() -> new ResourceNotFoundException("Student", req.studentId()));
         Course course = courseRepository.findById(req.courseId())
                 .orElseThrow(() -> new ResourceNotFoundException("Course", req.courseId()));
+        AccessGuard.requireOwnCourse(course);
         return AttendanceResponse.from(save(student, course, req.date(), req.status(), req.remarks()));
     }
 
     public List<AttendanceResponse> recordBulk(BulkAttendanceRequest req) {
         Course course = courseRepository.findById(req.courseId())
                 .orElseThrow(() -> new ResourceNotFoundException("Course", req.courseId()));
+        AccessGuard.requireOwnCourse(course);
         List<AttendanceResponse> out = new ArrayList<>();
         for (BulkAttendanceRequest.Entry entry : req.records()) {
             Student student = studentRepository.findById(entry.studentId())

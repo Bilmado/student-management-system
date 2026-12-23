@@ -7,6 +7,7 @@ import com.university.sms.dto.SubmissionResponse;
 import com.university.sms.exception.BadRequestException;
 import com.university.sms.exception.ResourceNotFoundException;
 import com.university.sms.model.Assignment;
+import com.university.sms.model.Course;
 import com.university.sms.model.Student;
 import com.university.sms.model.Submission;
 import com.university.sms.repository.*;
@@ -54,12 +55,14 @@ public class AssignmentService {
 
     public AssignmentResponse update(Long id, AssignmentRequest req) {
         Assignment a = findEntity(id);
+        AccessGuard.requireOwnCourse(a.getCourse());
         apply(a, req);
         return AssignmentResponse.from(a);
     }
 
     public void delete(Long id) {
         Assignment a = findEntity(id);
+        AccessGuard.requireOwnCourse(a.getCourse());
         a.getSubmissions().forEach(s -> storage.delete(s.getStoredFileName()));
         assignmentRepository.delete(a);
     }
@@ -87,6 +90,7 @@ public class AssignmentService {
             student = studentRepository.findByUserUsername(SecurityUtils.currentUsername())
                     .orElseThrow(() -> new BadRequestException("Your account is not linked to a student record"));
         } else {
+            AccessGuard.requireOwnCourse(a.getCourse());
             if (studentId == null) throw new BadRequestException("studentId is required when submitting for a student");
             student = studentRepository.findById(studentId)
                     .orElseThrow(() -> new ResourceNotFoundException("Student", studentId));
@@ -126,6 +130,7 @@ public class AssignmentService {
 
     public SubmissionResponse grade(Long submissionId, SubmissionGradeRequest req) {
         Submission s = findSubmission(submissionId);
+        AccessGuard.requireOwnCourse(s.getAssignment().getCourse());
         if (req.marks() > s.getAssignment().getMaxMarks()) {
             throw new BadRequestException("marks cannot exceed the assignment maximum of " + s.getAssignment().getMaxMarks());
         }
@@ -152,8 +157,10 @@ public class AssignmentService {
     }
 
     private void apply(Assignment a, AssignmentRequest req) {
-        a.setCourse(courseRepository.findById(req.courseId())
-                .orElseThrow(() -> new ResourceNotFoundException("Course", req.courseId())));
+        Course course = courseRepository.findById(req.courseId())
+                .orElseThrow(() -> new ResourceNotFoundException("Course", req.courseId()));
+        AccessGuard.requireOwnCourse(course);
+        a.setCourse(course);
         a.setTitle(req.title().trim());
         a.setDescription(req.description());
         a.setDueDate(req.dueDate());

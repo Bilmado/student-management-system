@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
@@ -69,7 +70,10 @@ public class TimetableService {
         if (classId != null) entries = timetableRepository.findBySchoolClassIdOrderByDayOfWeekAscStartTimeAsc(classId);
         else if (teacherId != null) entries = timetableRepository.findByTeacherIdOrderByDayOfWeekAscStartTimeAsc(teacherId);
         else entries = timetableRepository.findAllByOrderByDayOfWeekAscStartTimeAsc();
-        return entries.stream().map(TimetableResponse::from).toList();
+        // The day is stored as text, so the database would put FRIDAY before MONDAY. Sort Monday to Sunday here.
+        return entries.stream()
+                .sorted(Comparator.comparing(TimetableEntry::getDayOfWeek).thenComparing(TimetableEntry::getStartTime))
+                .map(TimetableResponse::from).toList();
     }
 
     private void apply(TimetableEntry e, TimetableRequest req) {

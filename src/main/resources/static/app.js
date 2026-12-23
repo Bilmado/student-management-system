@@ -3,8 +3,9 @@
 
 const PAGES = {
   ADMIN: [['Dashboard', dashboardPage], ['Students', studentsPage], ['Teachers', teachersPage], ['Courses', coursesPage],
-    ['Classes', classesPage], ['Accounts', accountsPage], ['Fees', feesPage]],
-  TEACHER: [['Dashboard', dashboardPage], ['Grades', gradesPage], ['Attendance', attendancePage], ['Assignments', assignmentsPage]],
+    ['Classes', classesPage], ['Timetable', timetablePage], ['Exams', examsPage], ['Accounts', accountsPage], ['Fees', feesPage]],
+  TEACHER: [['Dashboard', dashboardPage], ['Grades', gradesPage], ['Attendance', attendancePage], ['Assignments', assignmentsPage],
+    ['Exams', examsPage]],
   STUDENT: [['My record', recordPage], ['Assignments', studentAssignmentsPage]],
   PARENT: [['My children', recordPage]]
 };

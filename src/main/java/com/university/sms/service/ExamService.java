@@ -9,6 +9,7 @@ import com.university.sms.model.Course;
 import com.university.sms.model.Exam;
 import com.university.sms.repository.CourseRepository;
 import com.university.sms.repository.ExamRepository;
+import com.university.sms.security.AccessGuard;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,13 +39,16 @@ public class ExamService {
 
     public ExamResponse update(Long id, ExamRequest req) {
         Exam e = examRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Exam", id));
+        AccessGuard.requireOwnCourse(e.getCourse());
         apply(e, req);
         ensureNoClash(e);
         return ExamResponse.from(e);
     }
 
     public void delete(Long id) {
-        examRepository.delete(examRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Exam", id)));
+        Exam e = examRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Exam", id));
+        AccessGuard.requireOwnCourse(e.getCourse());
+        examRepository.delete(e);
     }
 
     @Transactional(readOnly = true)
@@ -63,6 +67,7 @@ public class ExamService {
         if (!req.startTime().isBefore(req.endTime())) throw new BadRequestException("startTime must be before endTime");
         Course course = courseRepository.findById(req.courseId())
                 .orElseThrow(() -> new ResourceNotFoundException("Course", req.courseId()));
+        AccessGuard.requireOwnCourse(course);
         e.setCourse(course);
         e.setTitle(req.title().trim());
         e.setExamDate(req.examDate());

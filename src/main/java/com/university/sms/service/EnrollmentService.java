@@ -12,6 +12,7 @@ import com.university.sms.model.StudentStatus;
 import com.university.sms.repository.CourseRepository;
 import com.university.sms.repository.EnrollmentRepository;
 import com.university.sms.repository.StudentRepository;
+import com.university.sms.security.AccessGuard;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +38,7 @@ public class EnrollmentService {
                 .orElseThrow(() -> new ResourceNotFoundException("Student", req.studentId()));
         Course course = courseRepository.findById(req.courseId())
                 .orElseThrow(() -> new ResourceNotFoundException("Course", req.courseId()));
+        AccessGuard.requireOwnCourse(course);
         if (student.getStatus() != StudentStatus.ACTIVE) {
             throw new BadRequestException("Only ACTIVE students can be enrolled (student is " + student.getStatus() + ")");
         }
@@ -48,6 +50,7 @@ public class EnrollmentService {
 
     public void unenroll(Long enrollmentId) {
         Enrollment e = findEntity(enrollmentId);
+        AccessGuard.requireOwnCourse(e.getCourse());
         enrollmentRepository.delete(e);
     }
 

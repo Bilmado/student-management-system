@@ -10,6 +10,7 @@ import com.university.sms.repository.CourseRepository;
 import com.university.sms.repository.EnrollmentRepository;
 import com.university.sms.repository.SchoolClassRepository;
 import com.university.sms.repository.StudentRepository;
+import com.university.sms.security.AccessGuard;
 import com.university.sms.util.GradeCalculator;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,6 +43,7 @@ public class GradeService {
     public EnrollmentResponse recordGrade(Long enrollmentId, double score) {
         Enrollment e = enrollmentRepository.findById(enrollmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Enrollment", enrollmentId));
+        AccessGuard.requireOwnCourse(e.getCourse());
         applyScore(e, score);
         enrollmentRepository.save(e);
         notificationService.notifyResult(e);

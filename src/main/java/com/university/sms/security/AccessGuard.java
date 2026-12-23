@@ -1,5 +1,8 @@
 package com.university.sms.security;
 
+import com.university.sms.exception.ForbiddenException;
+import com.university.sms.model.Course;
+import com.university.sms.model.Teacher;
 import com.university.sms.repository.StudentRepository;
 import org.springframework.stereotype.Component;
 
@@ -14,6 +17,20 @@ public class AccessGuard {
 
     public AccessGuard(StudentRepository studentRepository) {
         this.studentRepository = studentRepository;
+    }
+
+    /**
+     * A teacher may only change things (grades, attendance, exams, assignments ...) in courses they teach.
+     * Services call this before every such change, so the rule holds for the web page, Swagger and Postman.
+     */
+    public static void requireOwnCourse(Course course) {
+        if (!SecurityUtils.hasRole("TEACHER")) return; // other roles are checked by @PreAuthorize
+        Teacher teacher = course.getTeacher();
+        if (teacher == null || teacher.getUser() == null
+                || !SecurityUtils.currentUsername().equals(teacher.getUser().getUsername())) {
+            throw new ForbiddenException("You can only make changes in courses you teach. "
+                    + course.getCode() + " is not one of them.");
+        }
     }
 
     public boolean canViewStudent(Long studentId) {
