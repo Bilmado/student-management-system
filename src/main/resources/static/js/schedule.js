@@ -1,4 +1,5 @@
 // The weekly timetable (admin) and the exams (admin: every course, teacher: only their own courses).
+// Students and parents get one page that only shows both.
 
 const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'].map(d => [d, nice(d)]);
 const clock = (t) => String(t ?? '').slice(0, 5); // 09:00:00 becomes 09:00
@@ -97,4 +98,32 @@ async function examsPage(view) {
     actions: [{ label: 'Edit', run: edit },
       deleteButton('Exam', '/api/exams', e => `${e.courseCode} ${e.title}`, 'This takes the exam off the schedule. It cannot be undone.', () => reload())]
   });
+}
+
+// ---------- view only: the lessons and exams of one student (STUDENT and PARENT)
+
+async function mySchedulePage(view) {
+  const kids = await getJson('/api/students/mine');
+  if (!kids.length) { view.innerHTML = '<div class="card">No student record is linked to this account. Please ask an admin.</div>'; return; }
+  const [lessons, exams] = await Promise.all([getJson('/api/timetable'), getJson('/api/exams')]);
+  const cards = await Promise.all(kids.map(async k => {
+    const mine = new Set((await getJson(`/api/students/${k.id}/enrollments`)).map(c => c.courseId));
+    // The lessons of the student's class, plus those of a course they take that their own class does not have.
+    const ofClass = lessons.filter(t => t.classId === k.classId);
+    const inClass = new Set(ofClass.map(t => t.courseId));
+    const week = lessons.filter(t => t.classId === k.classId || (mine.has(t.courseId) && !inClass.has(t.courseId)));
+    const all = exams.filter(e => mine.has(e.courseId));
+    const coming = all.filter(e => e.examDate >= today()), past = all.filter(e => e.examDate < today());
+    const examTable = (rows, empty) => table(['Date', 'Time', 'Course', 'Exam', 'Room', 'Marks'], rows.map(e => [day(e.examDate), timeRange(e),
+      esc(`${e.courseCode} ${e.courseTitle}`), esc(e.title), esc(e.room ?? '-'), e.maxMarks]), empty);
+    return `<div class="card"><h2>${esc(k.fullName)} <span class="sub">${esc(k.studentNumber)}${k.className ? ' &middot; ' + esc(k.className) : ''}</span></h2>
+      <h3>Weekly timetable</h3>
+      ${table(['Day', 'Time', 'Course', 'Teacher', 'Room'], week.map((t, i) => [i && week[i - 1].dayOfWeek === t.dayOfWeek ? '' : `<strong>${esc(nice(t.dayOfWeek))}</strong>`,
+        timeRange(t), esc(`${t.courseCode} ${t.courseTitle}`), esc(t.teacherName ?? '-'), esc(t.room ?? '-')]), 'No lessons yet.')}
+      <h3>Upcoming exams</h3>
+      ${examTable(coming, 'No upcoming exams.')}
+      ${past.length ? `<details><summary>Show past exams (${past.length})</summary>${examTable(past)}</details>` : ''}
+    </div>`;
+  }));
+  view.innerHTML = cards.join('');
 }

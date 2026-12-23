@@ -6,8 +6,9 @@ const PAGES = {
     ['Classes', classesPage], ['Timetable', timetablePage], ['Exams', examsPage], ['Accounts', accountsPage], ['Fees', feesPage]],
   TEACHER: [['Dashboard', dashboardPage], ['Grades', gradesPage], ['Attendance', attendancePage], ['Assignments', assignmentsPage],
     ['Exams', examsPage]],
-  STUDENT: [['My record', recordPage], ['Assignments', studentAssignmentsPage]],
-  PARENT: [['My children', recordPage]]
+  STUDENT: [['My record', recordPage], ['Timetable and exams', mySchedulePage],
+    ['Assignments', studentAssignmentsPage]],
+  PARENT: [['My children', recordPage], ['Timetable and exams', mySchedulePage]]
 };
 
 const currentUser = () => JSON.parse(sessionStorage.getItem('user') || 'null');

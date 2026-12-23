@@ -43,7 +43,7 @@ Built for the **Fundamentals of Programming** group project.
 9. **Audit log** of who changed what, and **database backup & restore**.
 10. **At-risk student detection** based on GPA, attendance and failing courses.
 
-Also: clean layers (controller / service / repository / model / dto), validation with clear JSON error messages, sample data on first start, 66 automated tests, Dockerfile, docker-compose and a GitHub Actions workflow.
+Also: clean layers (controller / service / repository / model / dto), validation with clear JSON error messages, sample data on first start, 67 automated tests, Dockerfile, docker-compose and a GitHub Actions workflow.
 
 ---
 
@@ -155,8 +155,8 @@ http://localhost:8080 - the tabs depend on who signs in:
 |---|---|
 | Admin | Dashboard, Students, Teachers, Courses (**Students** button = who takes the course), Classes, Timetable, Exams, Accounts, Fees (and payments) |
 | Teacher | Dashboard, Grades, Attendance, Assignments (with submissions and marks), Exams, for the courses they teach |
-| Student | My record (grades, attendance, fees, payments, report card), Assignments (hand in a file) |
-| Parent | My children: the same record page, view only |
+| Student | My record (grades, attendance, fees, payments, report card), Timetable and exams (view only), Assignments (hand in a file) |
+| Parent | My children (the same record page), Timetable and exams; both view only |
 
 **Adding a new student from start to finish** (as admin): **Accounts** -> add the parent (optional) -> **Students** -> **Add student**, choose the class and parent, and fill in a username and password -> **Courses** -> **Students** -> add them to their courses. Never type accounts straight into MySQL: passwords must be stored hashed, and the app does that for you.
 

@@ -216,6 +216,18 @@ class ApplicationIntegrationTest {
                 .andReturn().getResponse().getContentAsString()).get(0).get("id").asLong();
     }
 
+    /** What the "Timetable and exams" page of students and parents uses. */
+    @Test
+    void familyCanViewButNotChangeTheSchedule() throws Exception {
+        for (String token : new String[]{login("student1", "student123"), login("parent1", "parent123")}) {
+            for (String url : new String[]{"/api/timetable", "/api/exams", "/api/students/1/enrollments"}) {
+                mvc.perform(get(url).header("Authorization", token)).andExpect(status().isOk()).andExpect(jsonPath("$[0].courseId").isNumber());
+            }
+            mvc.perform(delete("/api/timetable/1").header("Authorization", token)).andExpect(status().isForbidden());
+            mvc.perform(delete("/api/exams/1").header("Authorization", token)).andExpect(status().isForbidden());
+        }
+    }
+
     @Test
     void timetableIsListedFromMondayToSunday() throws Exception {
         JsonNode rows = json.readTree(mvc.perform(get("/api/timetable").header("Authorization", login("admin", "admin123")))
