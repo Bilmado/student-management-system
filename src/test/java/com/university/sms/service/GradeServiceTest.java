@@ -59,18 +59,20 @@ class GradeServiceTest {
     @Test
     void gpaIsCreditWeightedAndIgnoresUngradedCourses() {
         Student s = student(1, "Ann", "Lee");
-        Course math = course(1, "MTH", 4), cs = course(2, "CSC", 2), art = course(3, "ART", 3);
+        Course math = course(1, "MTH", 4), cs = course(2, "CSC", 2), art = course(3, "ART", 3),
+                phy = course(4, "PHY", 2);
         when(enrollmentRepository.findByStudentId(1L)).thenReturn(List.of(
                 enrollment(1, s, math, 95.0),   // A 4.0 x4
                 enrollment(2, s, cs, 72.0),     // C 2.0 x2
-                enrollment(3, s, art, null)));  // not graded yet
+                enrollment(3, s, art, null),    // not graded yet
+                enrollment(4, s, phy, 40.0)));  // F 0.0 x2: lowers the GPA, earns no credits
 
         GpaResponse gpa = gradeService.calculateGpa(s);
 
-        assertThat(gpa.gpa()).isEqualTo(3.33);
+        assertThat(gpa.gpa()).isEqualTo(2.5);
         assertThat(gpa.totalCredits()).isEqualTo(6);
-        assertThat(gpa.gradedCourses()).isEqualTo(2);
-        assertThat(gpa.courses()).hasSize(3);
+        assertThat(gpa.gradedCourses()).isEqualTo(3);
+        assertThat(gpa.courses()).hasSize(4);
     }
 
     @Test

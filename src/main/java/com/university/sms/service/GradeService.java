@@ -70,8 +70,10 @@ public class GradeService {
         List<Enrollment> graded = all.stream().filter(e -> e.getGradePoint() != null).toList();
         double gpa = GradeCalculator.weightedGpa(graded.stream()
                 .map(e -> new double[]{e.getCourse().getCredits(), e.getGradePoint()}).toList());
-        int credits = graded.stream().mapToInt(e -> e.getCourse().getCredits()).sum();
-        return new GpaResponse(s.getId(), s.getFullName(), gpa, credits, graded.size(),
+        // failed courses (F = 0 points) count in the GPA but earn no credits
+        int creditsEarned = graded.stream().filter(e -> e.getGradePoint() > 0)
+                .mapToInt(e -> e.getCourse().getCredits()).sum();
+        return new GpaResponse(s.getId(), s.getFullName(), gpa, creditsEarned, graded.size(),
                 all.stream().map(EnrollmentResponse::from).toList());
     }
 
