@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student Management System</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="vendor/chart.umd.min.js"></script> <!-- Chart.js 4.6.3, MIT license, bundled so it works offline -->
+</head>
+<body>
+<header>
+  <h1>Student Management System</h1>
+  <div id="who"></div>
+</header>
+<nav id="tabs" aria-label="Pages" hidden></nav>
+
+<main>
+  <!-- Login -->
+  <section id="login-view" class="card narrow">
+    <h2>Sign in</h2>
+    <form id="login-form">
+      <label>Username <input id="username" autocomplete="username" required value="admin"></label>
+      <label>Password <input id="password" type="password" autocomplete="current-password" required value="admin123"></label>
+      <button type="submit">Sign in</button>
+      <p id="login-error" class="error" role="alert"></p>
+    </form>
+    <p class="hint">Sample accounts: admin / admin123 &middot; teacher1 / teacher123 &middot; student1 / student123 &middot; parent1 / parent123</p>
+    <p class="hint">API docs: <a href="/swagger-ui.html">Swagger UI</a></p>
+  </section>
+
+  <!-- The open page (see PAGES in app.js) -->
+  <div id="view"></div>
+</main>
+
+<div id="toast" class="toast" role="status" popover="manual"></div>
+
+<!-- Dashboard page (admin and teacher), filled in by js/dashboard.js -->
+<template id="dashboard-template">
+    <div class="tiles" id="tiles"></div>
+
+    <div class="grid">
+      <div class="card">
+        <h3>Grade spread</h3>
+        <p class="sub">Number of course grades per letter</p>
+        <div class="chart"><canvas id="gradeChart" aria-label="Bar chart of grade spread"></canvas></div>
+        <details><summary>Show as table</summary><div id="gradeTable"></div></details>
+      </div>
+      <div class="card">
+        <h3>Attendance trend</h3>
+        <p class="sub">Daily attendance rate, last 30 days (%)</p>
+        <div class="chart"><canvas id="attendanceChart" aria-label="Line chart of daily attendance rate"></canvas></div>
+        <details><summary>Show as table</summary><div id="attendanceTable"></div></details>
+      </div>
+      <div class="card">
+        <h3>Average GPA by class</h3>
+        <p class="sub">4.0 scale</p>
+        <div class="chart"><canvas id="gpaChart" aria-label="Bar chart of average GPA per class"></canvas></div>
+        <details><summary>Show as table</summary><div id="gpaTable"></div></details>
+      </div>
+      <div class="card">
+        <h3>Exports</h3>
+        <p class="sub">Download data as CSV (opens in Excel)</p>
+        <div class="buttons">
+          <button data-csv="students.csv">Students</button>
+          <button data-csv="grades.csv">Grades</button>
+          <button data-csv="attendance.csv">Attendance</button>
+          <button data-csv="fees.csv">Fees</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>At-risk students</h3>
+      <p class="sub">Based on GPA, attendance and failing courses</p>
+      <div id="riskTable"></div>
+    </div>
+    <div class="card">
+      <h3>Attendance alerts (below 75%)</h3>
+      <div id="alertTable"></div>
+    </div>
+</template>
+
+<script src="js/ui.js"></script>
+<script src="js/dashboard.js"></script>
+<script src="js/admin.js"></script>
+<script src="js/teacher.js"></script>
+<script src="js/family.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
